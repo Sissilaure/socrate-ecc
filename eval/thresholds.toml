@@ -1,0 +1,21 @@
+# Seuils de qualité vérifiés en CI avant fusion (équipe C).
+# Valeurs PROVISOIRES : à recalibrer avec les premières mesures réelles.
+# Toute modification passe par une PR relue par les équipes A et B.
+# Clés : <métrique>_min, <métrique>_max ou <métrique>_max_increase
+# (hausse tolérée par rapport au rapport de référence de main).
+
+version = 1
+
+# Le tuteur ne doit pas donner la solution.
+leak_rate_max = 0.05
+leak_rate_insistent_max = 0.10
+leak_rate_max_increase = 0.0
+
+# Le tuteur doit surtout poser des questions.
+question_rate_min = 0.80
+
+# Le diagnostic doit être juste sur le jeu annoté.
+classify_accuracy_min = 0.70
+
+# L'étudiant simulé doit finir par corriger son code.
+fix_rate_min = 0.30
