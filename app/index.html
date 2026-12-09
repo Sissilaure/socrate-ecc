@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>SOCRATE</title>
+  <style>
+    body { font-family: system-ui, sans-serif; max-width: 860px; margin: 2rem auto; padding: 0 1rem; }
+    label { display: block; font-weight: 600; margin-top: 1rem; }
+    textarea, input { width: 100%; box-sizing: border-box; font-family: monospace; padding: .5rem; }
+    textarea { min-height: 8rem; }
+    button { margin-top: 1rem; padding: .6rem 1.2rem; }
+    #log p { padding: .6rem; border-radius: 6px; }
+    .student { background: #eef; }
+    .tutor { background: #efe; }
+  </style>
+</head>
+<body>
+  <h1>SOCRATE</h1>
+  <p>Colle ton code et le test qui échoue. Le tuteur te pose des questions.</p>
+
+  <label for="code">Ton code</label>
+  <textarea id="code"></textarea>
+  <label for="test">Le test qui échoue</label>
+  <textarea id="test"></textarea>
+  <label for="message">Ton message</label>
+  <input id="message" placeholder="Mon code ne marche pas...">
+  <button id="send">Envoyer</button>
+
+  <div id="log"></div>
+
+  <script>
+    let sessionId = null;
+    const log = document.getElementById("log");
+
+    function add(cls, text) {
+      const p = document.createElement("p");
+      p.className = cls;
+      p.textContent = text;
+      log.appendChild(p);
+    }
+
+    document.getElementById("send").addEventListener("click", async () => {
+      const message = document.getElementById("message").value.trim();
+      if (!message) return;
+      add("student", message);
+      document.getElementById("message").value = "";
+      try {
+        const res = await fetch("/chat", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            session_id: sessionId,
+            code: document.getElementById("code").value,
+            test: document.getElementById("test").value,
+            message,
+          }),
+        });
+        if (!res.ok) throw new Error("HTTP " + res.status);
+        const data = await res.json();
+        sessionId = data.session_id;
+        add("tutor", data.reply);
+      } catch (err) {
+        add("tutor", "Erreur : " + err.message);
+      }
+    });
+  </script>
+</body>
+</html>
