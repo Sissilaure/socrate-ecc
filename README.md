@@ -1,5 +1,14 @@
 # SOCRATE
 
+[![CI](https://github.com/Sissilaure/socrate-ecc/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Sissilaure/socrate-ecc/actions/workflows/ci.yml)
+[![Python 3.11+](https://img.shields.io/badge/python-3.11%2B-3776AB?logo=python&logoColor=white)](https://www.python.org/)
+[![Pydantic v2](https://img.shields.io/badge/pydantic-v2-E92063?logo=pydantic&logoColor=white)](https://docs.pydantic.dev/)
+[![Tests : pytest](https://img.shields.io/badge/tests-pytest-0A9EDC?logo=pytest&logoColor=white)](https://docs.pytest.org/)
+[![Ruff](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/astral-sh/ruff/main/assets/badge/v2.json)](https://github.com/astral-sh/ruff)
+[![Conventional Commits](https://img.shields.io/badge/Conventional%20Commits-1.0.0-FE5196?logo=conventionalcommits&logoColor=white)](https://www.conventionalcommits.org/fr/)
+[![Dernier commit](https://img.shields.io/github/last-commit/Sissilaure/socrate-ecc)](https://github.com/Sissilaure/socrate-ecc/commits/main)
+[![Pull requests](https://img.shields.io/github/issues-pr/Sissilaure/socrate-ecc)](https://github.com/Sissilaure/socrate-ecc/pulls)
+
 **Tuteur socratique pour le débogage de code.**
 
 SOCRATE accompagne un étudiant dont le code ne fonctionne pas. Au lieu de lui
