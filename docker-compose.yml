@@ -1,0 +1,33 @@
+# Démarre SOCRATE en une commande :  docker compose up
+# Interface : http://localhost:8000
+#
+# Par défaut l'image est construite depuis le code local. Pour lancer l'image
+# publiée par la CD à la place :  docker compose pull && docker compose up --no-build
+#
+# Ollama (modèles locaux) ne démarre qu'avec le profil "slm", tant que les
+# providers réels ne sont pas branchés :  docker compose --profile slm up
+
+services:
+  socrate:
+    image: ghcr.io/sissilaure/socrate-ecc:latest
+    build: .
+    ports:
+      - "8000:8000"
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      OLLAMA_HOST: http://ollama:11434
+    restart: unless-stopped
+
+  ollama:
+    image: ollama/ollama:latest
+    profiles: ["slm"]
+    ports:
+      - "11434:11434"
+    volumes:
+      - ollama-models:/root/.ollama
+    restart: unless-stopped
+
+volumes:
+  ollama-models:
