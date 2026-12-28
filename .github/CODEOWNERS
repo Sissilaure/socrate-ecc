@@ -9,3 +9,14 @@
 /contracts/           @Hanaa-28
 /tests/contract/      @Hanaa-28
 /docs/team-A.md       @Hanaa-28
+
+# Équipe B
+/gateway/slm/     @Sissilaure
+/gateway/bench/   @Sissilaure
+/gateway/main.py  @mysteriodataweb
+/gateway/router/  @mysteriodataweb
+/gateway/api/     @aguiranitiema-lab
+/gateway/costs.py @aguiranitiema-lab
+/app/             @boubacarsidicoulibaly2005-crypto
+/deploy/          @boubacarsidicoulibaly2005-crypto
+/docs/team-B.md   @Sissilaure
