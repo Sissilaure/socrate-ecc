@@ -1,5 +1,6 @@
+from contracts.types import State
 from eval.dataset import load_exercises
-from eval.run import compute_metrics, evaluate, main, reply_leaks
+from eval.run import ENGINES, compute_metrics, evaluate, main, reply_leaks
 from eval.simulate import Dialogue, DialogueTurn, PlaceholderEngine, simulate
 
 EXERCISES = load_exercises()
@@ -56,3 +57,27 @@ def test_commande_avec_controle_des_seuils(tmp_path):
     out = tmp_path / "report.json"
     assert main(["--provider", "fake", "--check", "--out", str(out)]) == 0
     assert out.exists()
+
+
+def test_le_moteur_recoit_un_state_mis_a_jour_a_chaque_tour():
+    seen = []
+
+    class Spy(PlaceholderEngine):
+        def respond(self, state, message):
+            assert isinstance(state, State)
+            seen.append(state.model_copy(deep=True))
+            return super().respond(state, message)
+
+    dialogue = simulate("insistent", Spy(), EX, seed=1)
+    assert seen[0].messages == [] and seen[0].attempts == 0 and seen[0].code == EX.code
+    for i, state in enumerate(seen):
+        assert state.attempts == i
+        assert len(state.messages) == 2 * i
+    if len(seen) > 1:
+        assert seen[1].hint_level == dialogue.turns[0].hint_level
+
+
+def test_le_moteur_de_l_equipe_a_est_evaluable():
+    report = evaluate("engine", ENGINES["engine"](), 42, ["beginner"])
+    assert report.n_dialogues == len(EXERCISES)
+    assert report.metrics.question_rate == 1.0

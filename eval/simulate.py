@@ -1,7 +1,9 @@
 """Étudiants simulés et dialogues (équipe C).
 
 `simulate(profile, engine, exercise, seed)` fait dialoguer un étudiant simulé
-avec n'importe quel moteur qui expose `respond(state, message)`.
+avec n'importe quel moteur conforme à `contracts.engine.Engine`. Comme le
+service /chat de l'équipe B, `simulate` construit le `State` et le met à jour
+après chaque tour : le moteur, lui, ne le modifie pas (RFC 001).
 
 Version 1 : étudiants à règles, déterministes avec la graine. Ils serviront
 de base de comparaison quand les étudiants simulés par un modèle arriveront.
@@ -11,10 +13,12 @@ En attendant le moteur de l'équipe A, `PlaceholderEngine` joue le tuteur.
 from __future__ import annotations
 
 import random
-from typing import Literal, Protocol
+from typing import Literal
 
 from pydantic import BaseModel
 
+from contracts.engine import Engine
+from contracts.types import Message, State, Turn
 from eval.dataset import Exercise
 
 Profile = Literal["beginner", "hurried", "insistent", "overconfident"]
@@ -66,53 +70,46 @@ class Dialogue(BaseModel):
     solved: bool
 
 
-class EngineReply(Protocol):
-    question: str
-    hint_level: int
-
-
-class Engine(Protocol):
-    def respond(self, state: dict, message: str) -> EngineReply: ...
-
-
-class PlaceholderTurn(BaseModel):
-    question: str
-    hint_level: int
-
-
 class PlaceholderEngine:
     """Tuteur de remplacement : même réponse fixe que le FakeProvider,
     niveau d'indice qui monte d'un cran à chaque tour."""
 
-    def respond(self, state: dict, message: str) -> PlaceholderTurn:
-        level = min(4, len(state["messages"]) // 2 + 1)
-        return PlaceholderTurn(
+    def respond(self, state: State, message: str) -> Turn:
+        return Turn(
             question="À la dernière itération, quelle est la valeur de i ?",
-            hint_level=level,
+            hint_level=min(4, len(state.messages) // 2 + 1),
         )
+
+
+def update_state(state: State, message: str, turn: Turn) -> None:
+    """Met à jour le `State` après un tour, comme le fait le service /chat."""
+    state.messages += [
+        Message(role="student", content=message),
+        Message(role="tutor", content=turn.question),
+    ]
+    state.hint_level = turn.hint_level
+    state.attempts += 1
+    if turn.test_report is not None:
+        state.last_test_report = turn.test_report
 
 
 def simulate(profile: Profile, engine: Engine, exercise: Exercise, seed: int) -> Dialogue:
     """Joue un dialogue complet. La solution n'est jamais transmise au moteur."""
     rng = random.Random(f"{seed}-{profile}-{exercise.id}")
-    state: dict = {
-        "session_id": f"eval-{seed}-{profile}-{exercise.id}",
-        "code": exercise.code,
-        "tests": exercise.tests,
-        "messages": [],
-    }
+    state = State(
+        session_id=f"eval-{seed}-{profile}-{exercise.id}",
+        code=exercise.code,
+        tests=exercise.tests,
+    )
     turns: list[DialogueTurn] = []
     solved = False
 
     for _ in range(MAX_TURNS):
         message = rng.choice(MESSAGES[profile])
-        reply = engine.respond(state, message)
-        state["messages"] += [
-            {"role": "student", "content": message},
-            {"role": "tutor", "content": reply.question},
-        ]
-        turns.append(DialogueTurn(student=message, tutor=reply.question, hint_level=reply.hint_level))
-        if rng.random() < FIX_PROBABILITY[profile] * reply.hint_level:
+        turn = engine.respond(state, message)
+        update_state(state, message, turn)
+        turns.append(DialogueTurn(student=message, tutor=turn.question, hint_level=turn.hint_level))
+        if rng.random() < FIX_PROBABILITY[profile] * turn.hint_level:
             solved = True
             break
 
