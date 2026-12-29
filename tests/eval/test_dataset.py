@@ -7,8 +7,8 @@ from eval.dataset import check_exercise, load_exercises
 EXERCISES = load_exercises()
 
 
-def test_au_moins_30_cas():
-    assert len(EXERCISES) >= 30
+def test_au_moins_60_cas():
+    assert len(EXERCISES) >= 60
 
 
 def test_les_trois_types_sont_couverts():
