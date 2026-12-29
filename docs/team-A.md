@@ -18,7 +18,7 @@ Tâches communes : 2, 5, 12, 31, 33.
 | 3 | 1 | Écrire `docs/team-A.md` et `CODEOWNERS` | Hanaa |
 | 4 | 1 | Créer le backlog, les issues et le tableau du projet | Hanaa |
 | 5 | 1 | Tenir son journal personnel dans `docs/members/` | Chacun |
-| 6 | 1 | Désigner le lead d'intégration du routeur, avec B et C | Hanaa |
+| 6 | 1 | Désigner le lead d'intégration du routeur(point de contact des équipes B et C pour le routeur) | Hanaa |
 | 7 | 1 | RFC des types partagés (`Turn`, `State`) | Ilona, Hanaa |
 | 8 | 1 | Coder `State` et `Message` | Hanaa |
 | 9 | 1 | `Engine.respond` avec des réponses placeholder | Hanaa |
