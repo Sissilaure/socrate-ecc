@@ -32,11 +32,12 @@
 ### Prochaines étapes
 - Faire relire et fusionner les PR #69 à #79.
 - C10 : ajouter la justesse de `classify_error` au rapport quand l'équipe A l'aura livré.
-- Relectures de PR (5 restantes au minimum).
+- Relectures de PR (4 restantes au minimum).
 
 ### Reviews de PR faites
 - PR #67 (équipe B, journal des appels et `session_cost`) : changements demandés. Le verrou d'écriture est propre à chaque instance de `CallLog` ; un essai avec 8 instances en parallèle perd environ 5 % des lignes, ce qui fausserait le coût par bug corrigé de l'équipe C. Remarques non bloquantes : coût 0 pour un modèle sans prix, relecture complète du fichier.
-- (compteur : 1 sur 6 minimum)
+- PR #16 (équipe B, `ApiProvider` et RFC 003) : changements demandés. Des variables facultatives laissées vides dans `.env` font planter `ApiProvider` au démarrage (vérifié en local). Réponses de l'équipe C aux questions de la RFC 003 : journal JSONL accepté, `slm_only_fix_rate` divisé par toutes les sessions.
+- (compteur : 2 sur 6 minimum)
 
 ## Usage de l'IA
 J'ai utilisé un assistant de code (Claude Code) pour rédiger une grande partie du code, des tests et des exercices de mes tâches C01 à C09.
