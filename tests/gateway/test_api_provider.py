@@ -129,6 +129,14 @@ def test_empty_answer_is_a_provider_error():
     assert info.value.kind == "empty"
 
 
+def test_max_tokens_default_and_environment(monkeypatch):
+    client = FakeClient(make_response())
+    ApiProvider(client=client).generate("x")
+    assert client.calls[0]["max_tokens"] == 2000
+    monkeypatch.setenv("LLM_API_MAX_TOKENS", "500")
+    assert ApiProvider(client=client).max_tokens == 500
+
+
 def test_real_client_builds_without_key(monkeypatch):
     monkeypatch.delenv("LLM_API_KEY", raising=False)
     monkeypatch.setenv("LLM_API_MAX_RETRIES", "5")

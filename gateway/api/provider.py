@@ -9,6 +9,7 @@ Configuration par variables d'environnement (voir .env.example) :
     LLM_API_KEY          clé de l'API (jamais dans le dépôt)
     LLM_API_MODEL        modèle appelé (obligatoire, aucun modèle par défaut)
     LLM_API_TIMEOUT_S    délai maximal d'un appel, en secondes
+    LLM_API_MAX_TOKENS   plafond de tokens en sortie (défaut : 2000)
     LLM_API_MAX_RETRIES  nombre de reprises du SDK
 """
 
@@ -22,9 +23,10 @@ import anthropic
 
 from gateway.generation import Generation, ProviderError
 
-# Une question socratique est courte, mais la réflexion du modèle compte aussi
-# dans les tokens de sortie : on laisse de la marge pour ne pas couper la réponse.
-DEFAULT_MAX_TOKENS = 16000
+# Plafond de tokens en sortie. Une question socratique tient en quelques phrases ;
+# la marge couvre la réflexion éventuelle du modèle sans laisser filer le coût.
+# Réglable par LLM_API_MAX_TOKENS.
+DEFAULT_MAX_TOKENS = 2000
 # Si le modèle refuse une demande, l'API la relance sur un autre modèle.
 FALLBACK_BETA = "server-side-fallback-2026-07-01"
 
@@ -36,12 +38,14 @@ class ApiProvider:
         self,
         client: Any | None = None,
         model: str | None = None,
-        max_tokens: int = DEFAULT_MAX_TOKENS,
+        max_tokens: int | None = None,
         timeout_s: float | None = None,
         max_retries: int | None = None,
     ) -> None:
         self.model = model or os.environ.get("LLM_API_MODEL") or None
-        self.max_tokens = max_tokens
+        self.max_tokens = max_tokens or int(
+            os.environ.get("LLM_API_MAX_TOKENS", str(DEFAULT_MAX_TOKENS))
+        )
         if client is None:
             client = anthropic.Anthropic(
                 api_key=os.environ.get("LLM_API_KEY") or None,
