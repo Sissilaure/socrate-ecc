@@ -20,3 +20,15 @@
 /app/             @boubacarsidicoulibaly2005-crypto
 /deploy/          @boubacarsidicoulibaly2005-crypto
 /docs/team-B.md   @Sissilaure
+
+# Équipe C
+/data/                @elhajarmouad-07
+/eval/dataset.py      @elhajarmouad-07
+/eval/report.py       @elhajarmouad-07
+/eval/thresholds.toml @elhajarmouad-07
+/eval/run.py          @elhajarmouad-07
+/eval/simulate.py     @elhajarmouad-07
+/eval/judge.py        @elhajarmouad-07
+/eval/agreement.py    @elhajarmouad-07
+/tests/eval/          @elhajarmouad-07
+/docs/team-C.md       @elhajarmouad-07
