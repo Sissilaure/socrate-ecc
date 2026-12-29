@@ -225,3 +225,6 @@ __marimo__/
 
 # Rapports produits par eval.run
 reports/
+
+# Journal des appels aux modèles (gateway/costs.py)
+logs/

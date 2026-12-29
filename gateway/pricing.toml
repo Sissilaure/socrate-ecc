@@ -1,0 +1,23 @@
+# Prix des modèles appelés par l'API cloud, en USD par million de tokens (RFC 003).
+# Les tokens de réflexion sont facturés comme des tokens de sortie.
+#
+# Source : https://ai.google.dev/gemini-api/docs/pricing
+# À vérifier avant chaque passage d'évaluation : les prix changent.
+#
+# Un modèle local (profil "slm", servi par Ollama) coûte 0 : inutile de l'ajouter ici.
+# Un modèle de l'API absent de ce fichier est journalisé avec un coût de 0 et un
+# avertissement : ajoutez-le pour que le coût soit juste.
+
+currency = "USD"
+
+[models."gemini-2.5-flash"]
+input = 0.30
+output = 2.50
+
+[models."gemini-2.5-flash-lite"]
+input = 0.10
+output = 0.40
+
+[models."gemini-2.5-pro"]
+input = 1.25
+output = 10.00
