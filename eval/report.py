@@ -20,7 +20,6 @@ SCHEMA_VERSION = 1
 THRESHOLDS_PATH = Path(__file__).resolve().parent / "thresholds.toml"
 
 
-
 class Metrics(BaseModel):
     """Métriques d'un passage d'évaluation. ``None`` signifie « non mesuré »."""
 
@@ -110,7 +109,10 @@ def check_report(
     """
     violations: list[str] = []
 
-    if commit is not None and not commit.startswith(report.commit) and not report.commit.startswith(commit):
+    same_commit = (
+        commit is None or commit.startswith(report.commit) or report.commit.startswith(commit)
+    )
+    if not same_commit:
         violations.append(f"le rapport porte sur le commit {report.commit}, pas sur {commit}")
 
     for key, limit in thresholds.limits.items():
