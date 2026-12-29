@@ -1,0 +1,1 @@
+"""SOCRATE gateway package."""
