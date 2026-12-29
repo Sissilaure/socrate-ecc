@@ -20,14 +20,27 @@
 
 ## Semaine du 28 décembre 2026
 
-### Fait
-- `simulate` construit et met à jour un vrai `State` (C04, PR #69), en réponse à la question de la RFC 001 ; `eval.run --provider engine` évalue le moteur de l'équipe A.
-- Répartition de l'équipe C (`docs/team-C.md`), CODEOWNERS et ce journal (C05).
+### Fait (PR ouvertes le 29 décembre, en attente de relecture)
+- C04, PR #69 : `simulate` construit et met à jour un vrai `State`, en réponse à la question de la RFC 001 ; `eval.run --provider engine` évalue le moteur de l'équipe A.
+- C05, PR #71 : répartition de l'équipe C (`docs/team-C.md`), CODEOWNERS et ce journal.
+- C06, PR #73 : `simulate_url(profile, engine_url)` joue les dialogues par HTTP contre `/chat` ; `eval.run --engine-url` évalue une version déployée. Essai réel contre `uvicorn gateway.main:app`.
+- C07, PR #75 : grille d'annotation de 6 critères (0, 1, 2) et `judge(dialogue, rubric)` ; un juge à règles pour la CI et un juge par modèle (n'importe quel `Provider`).
+- C08, PR #77 : `agreement` (kappa de Cohen simple ou pondéré, par critère).
+- C09, PR #79 : 60 exercices (16 `syntax`, 20 `runtime`, 24 `logic`).
+
+### Décisions
+- `simulate_url` passe uniquement par HTTP : l'équipe C peut évaluer n'importe quelle version déployée sans importer le code des autres équipes.
+- Le juge voit la solution de référence pour repérer une fuite : il n'est pas le tuteur et sa réponse n'est jamais montrée à l'étudiant.
+- Le kappa est codé sans scikit-learn, pour ne pas ajouter de dépendance ; les valeurs de référence des tests sont calculées à la main.
+
+### Impasses
+- Un test du kappa pondéré attendait 0,8 ; le calcul à la main donne 0,75 : c'était le test qui était faux.
+- `ruff --fix` avait aussi modifié des fichiers déjà corrigés dans une autre PR, ce qui aurait créé des conflits : modifications annulées, chaque PR ne touche que ses fichiers.
 
 ### Prochaines étapes
-- C06 : `simulate(profile, engine_url)` contre le `/chat`.
-- C07, C08 : juge, grille d'annotation et kappa de Cohen.
-- C09 : 60 exercices.
+- Faire relire et fusionner les PR #69 à #79.
+- C10 : brancher la justesse de `classify_error` dans le rapport quand l'équipe A l'aura livré.
+- Faire au moins 6 relectures argumentées (PR #2 et #3 en attente).
 
 ### Reviews de PR faites
 - (compteur : 0 sur 6 minimum)
@@ -41,6 +54,7 @@ J'utilise un assistant de code (Claude Code) dans VS Code.
 | C02 rapport et seuils | Premier jet du schéma et de la RFC 002 | Choix des métriques et des seuils provisoires |
 | C03 `eval.run` | Écriture de la commande et des tests | Vérification des résultats, ouverture des PR |
 | C04 `State` | Adaptation de `simulate` au contrat | Lecture de la RFC 001, choix des relecteurs |
+| C06-C09 juge, kappa, HTTP, 60 cas | Écriture du code, des tests et des exercices, création des issues et PR | Choix des tâches et du périmètre, relecture |
 | Git et GitHub | Explication des branches, commits, push et PR | Création des issues et PR, fusion de la PR #7 |
 
 Limites constatées : tout ce qui est produit est vérifié par des tests automatiques ; les valeurs des seuils restent un choix humain, à recalibrer avec les premières mesures réelles.

@@ -17,11 +17,11 @@ Chaque membre complète sa ligne et choisit ses tâches dans la liste ci-dessous
 | C02 | 3 | Format du rapport d'évaluation, métriques et seuils (RFC 002) | Mouad | #6, #7 |
 | C03 | 3 | `python -m eval.run` et 4 profils d'étudiants simulés à règles | Mouad | #8, #9 |
 | C04 | 5 | `simulate` utilise le `State` des contrats (réponse RFC 001) | Mouad | #68, #69 |
-| C05 | 5 | Répartition de l'équipe C, CODEOWNERS, journal | Mouad | |
-| C06 | 5 | `simulate(profile, engine_url)` contre le `/chat` (contrat `Evaluator`) | Mouad | |
-| C07 | 5 | Grille d'annotation et `judge(dialogue, rubric)` avec sorties validées | Mouad | |
-| C08 | 5 | `agreement(human, judge)` : kappa de Cohen | Mouad | |
-| C09 | 5 | Passer de 30 à 60 exercices annotés | Mouad | |
+| C05 | 5 | Répartition de l'équipe C, CODEOWNERS, journal | Mouad | #70, #71 |
+| C06 | 5 | `simulate(profile, engine_url)` contre le `/chat` (contrat `Evaluator`) | Mouad | #72, #73 |
+| C07 | 5 | Grille d'annotation et `judge(dialogue, rubric)` avec sorties validées | Mouad | #74, #75 |
+| C08 | 5 | `agreement(human, judge)` : kappa de Cohen | Mouad | #76, #77 |
+| C09 | 5 | Passer de 30 à 60 exercices annotés | Mouad | #78, #79 |
 | C10 | 5 | Brancher la justesse de `classify_error` dans le rapport | Mouad | |
 | C11 | 5 | Calibrer le juge avec un SLM et une API (accord avec les humains) | À prendre | |
 | C12 | 5 | Stabilité du juge : même dialogue noté 5 fois | À prendre | |
