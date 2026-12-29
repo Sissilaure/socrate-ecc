@@ -2,4 +2,3 @@
 
 pytest>=8
 ruff>=0.6
-anthropic>=2.20,<3
