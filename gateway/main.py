@@ -1,108 +1,91 @@
-"""SOCRATE /chat prototype, based on the known Provider/FakeProvider contract.
+"""Service SOCRATE : contrat HTTP, sessions persistantes et moteur socratique."""
 
-IMPORTANT: request/response payloads are provisional until staff /chat JSON contract arrives.
-The Team A engine and its TestReport are not yet wired in.
-"""
+from __future__ import annotations
+
 import os
+import uuid
+from pathlib import Path
+
 from fastapi import FastAPI, HTTPException
-from pydantic import BaseModel, Field
+from fastapi.responses import FileResponse
 
-from gateway.storage import SessionStore
-from gateway.router.escalation import RoutingState, should_escalate
-from contracts.provider import Message
+from contracts.chat import ChatRequest, ChatResponse
 from contracts.fake_provider import FakeProvider
+from contracts.provider import Provider
+from contracts.types import Message, State
+from engine.engine import SocraticEngine
+from gateway.router.escalation import FINAL_HINT, RoutingState, should_escalate
+from gateway.slm.ollama_provider import OllamaProvider
+from gateway.storage import SessionStore
+
+APP_DIR = Path(__file__).resolve().parent.parent / "app"
 
 
-class ChatRequest(BaseModel):
-    message: str = Field(min_length=1)
-    session_id: str | None = None
-
-
-class ChatResponse(BaseModel):
-    session_id: str
-    response: str
-    model: str
-    latency_ms: float
-
-
-class RoutingUpdate(BaseModel):
-    hint_level: int = Field(ge=1, le=4)
-    failed_attempts_after_final_hint: int = Field(ge=0)
-    tests_passing: bool
-
-
-def create_app(store: SessionStore | None = None, slm_provider=None, api_provider=None) -> FastAPI:
-    app = FastAPI(title="SOCRATE Team B Gateway")
-    app.state.store = store or SessionStore(os.getenv("SOCRATE_DB_PATH", "gateway/socrate.sqlite3"))
-    app.state.slm_provider = slm_provider or FakeProvider()
-    app.state.api_provider = api_provider  # Must be supplied by Alfred; no fake cloud fallback.
+def create_app(store=None, slm_provider: Provider | None = None,
+               api_provider: Provider | None = None, engine_factory=SocraticEngine):
+    app = FastAPI(title="SOCRATE", version="0.1.0")
+    if store is None:
+        store = SessionStore(os.getenv(
+            "SOCRATE_DB_PATH", str(Path.home() / ".socrate" / "sessions.sqlite3")
+        ))
+    if slm_provider is None:
+        slm_provider = (OllamaProvider() if os.getenv("SOCRATE_PROVIDER") == "ollama"
+                        else FakeProvider())
 
     @app.get("/health")
-    def health():
+    def health() -> dict[str, str]:
         return {"status": "ok"}
 
     @app.post("/chat", response_model=ChatResponse)
-    def chat(request: ChatRequest):
-        session_id = request.session_id or app.state.store.create_session()
-        session = app.state.store.get_session(session_id)
-        if session is None:
-            raise HTTPException(status_code=404, detail="Unknown session_id")
-        state = RoutingState(
-            hint_level=session["hint_level"],
-            failed_attempts_after_final_hint=session["failed_attempts"],
-            tests_passing=bool(session["tests_passing"]),
-            provider=session["provider"],
-        )
-        use_api = should_escalate(state)
-        provider = app.state.api_provider if use_api else app.state.slm_provider
+    def chat(request: ChatRequest) -> ChatResponse:
+        session_id = request.session_id or uuid.uuid4().hex
+        saved = store.load(session_id)
+        if saved is None:
+            state, routing, revision = State(session_id=session_id), RoutingState(), 0
+        else:
+            state, routing, revision = saved
+
+        # Choix avant l'appel : uniquement à partir des résultats du tour précédent.
+        # Une session déjà passée au cloud y reste.
+        use_api = routing.provider == "api" or should_escalate(state, routing)
+        provider = api_provider if use_api else slm_provider
         if provider is None:
-            raise HTTPException(status_code=503, detail="API provider not yet configured")
+            raise HTTPException(503, "API provider not configured")
 
-        # Save only after model generation succeeded; failed API calls do not alter history.
-        past_messages = app.state.store.get_messages(session_id)
-        messages = [Message(role=m["role"], content=m["content"]) for m in past_messages]
-        messages.append(Message(role="user", content=request.message))
+        state.code, state.tests = request.code, request.test
+        previous_level = state.hint_level
         try:
-            reply = provider.generate(messages)
+            turn = engine_factory(provider).respond(state, request.message)
         except Exception as exc:
-            raise HTTPException(status_code=502, detail="Provider temporarily unavailable") from exc
-        app.state.store.add_message(session_id, "user", request.message)
-        app.state.store.add_message(session_id, "assistant", reply.text,
-                                    model=reply.model, latency_ms=reply.latency_ms)
-        if use_api and session["provider"] != "api":
-            app.state.store.update_state(
-                session_id, hint_level=state.hint_level,
-                failed_attempts=state.failed_attempts_after_final_hint,
-                tests_passing=state.tests_passing, provider="api")
-        return ChatResponse(session_id=session_id, response=reply.text,
-                            model=reply.model, latency_ms=reply.latency_ms)
+            raise HTTPException(502, "Engine or provider unavailable") from exc
 
-    @app.get("/sessions/{session_id}")
-    def get_session(session_id: str):
-        session = app.state.store.get_session(session_id)
-        if session is None:
-            raise HTTPException(status_code=404, detail="Unknown session_id")
-        return {"session": session, "messages": app.state.store.get_messages(session_id)}
+        report = turn.test_report
+        failures = routing.failed_attempts_after_final_hint
+        # Un échec au niveau 4 compte seulement après qu'un indice 4 a été donné.
+        # Sans nouveau rapport fiable, aucune nouvelle tentative n'est comptée.
+        if report is None or report.passed or previous_level < FINAL_HINT:
+            failures = 0
+        else:
+            failures += 1
 
-    @app.patch("/sessions/{session_id}/routing")
-    def update_routing(session_id: str, update: RoutingUpdate):
-        """Temporary test hook; replace with Team A's trusted TestReport integration.
+        state.hint_level = turn.hint_level
+        state.attempts += 1
+        state.last_test_report = report
+        state.messages.extend([
+            Message(role="student", content=request.message),
+            Message(role="tutor", content=turn.question),
+        ])
+        updated = RoutingState("api" if use_api else "slm", failures)
+        if not store.save(state, updated, revision):
+            raise HTTPException(409, "Session changed; retry the request")
 
-        Never expose this unchecked endpoint in a public deployment.
-        """
-        session = app.state.store.get_session(session_id)
-        if session is None:
-            raise HTTPException(status_code=404, detail="Unknown session_id")
-        app.state.store.update_state(session_id,
-            hint_level=update.hint_level,
-            failed_attempts=update.failed_attempts_after_final_hint,
-            tests_passing=update.tests_passing,
-            provider=session["provider"])
-        return {"session_id": session_id, "should_escalate": should_escalate(RoutingState(
-            hint_level=update.hint_level,
-            failed_attempts_after_final_hint=update.failed_attempts_after_final_hint,
-            tests_passing=update.tests_passing,
-            provider=session["provider"]))}
+        return ChatResponse(session_id=session_id, reply=turn.question,
+                            hint_level=turn.hint_level,
+                            solved=report.passed if report is not None else False)
+
+    @app.get("/", include_in_schema=False)
+    def index() -> FileResponse:
+        return FileResponse(APP_DIR / "index.html")
 
     return app
 

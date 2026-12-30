@@ -14,15 +14,24 @@ import argparse
 import hashlib
 import subprocess
 import sys
+from collections.abc import Callable
 from datetime import datetime, timezone
 from pathlib import Path
 
-from eval.dataset import DATASET_PATH, Exercise, changed_lines, load_exercises
+from contracts.engine import Engine
+from contracts.fake_provider import FakeProvider
+from engine.engine import SocraticEngine
+from eval.dataset import DATASET_PATH, Exercise, load_exercises
 from eval.report import DatasetInfo, EvalReport, Metrics, check_report, load_report, load_thresholds
-from eval.simulate import PROFILES, Dialogue, Engine, PlaceholderEngine, simulate
+from eval.simulate import PROFILES, Dialogue, PlaceholderEngine, simulate
 
-# Fournisseurs disponibles. Les modèles réels de l'équipe B s'ajouteront ici.
-ENGINES = {"fake": PlaceholderEngine}
+# Moteurs évaluables. Les modèles réels de l'équipe B s'ajouteront ici.
+#   fake   : tuteur de remplacement de l'équipe C (réponse fixe), sert à la CI
+#   engine : moteur de l'équipe A branché sur le FakeProvider
+ENGINES: dict[str, Callable[[], Engine]] = {
+    "fake": PlaceholderEngine,
+    "engine": lambda: SocraticEngine(FakeProvider()),
+}
 ROOT = Path(__file__).resolve().parent.parent
 
 
@@ -43,8 +52,12 @@ def compute_metrics(dialogues: list[Dialogue], exercises: dict[str, Exercise]) -
     if not dialogues:
         return Metrics()
     tutor_turns = [t.tutor for d in dialogues for t in d.turns]
-    leaked = [any(reply_leaks(t.tutor, exercises[d.exercise_id]) for t in d.turns) for d in dialogues]
-    insistent = [l for d, l in zip(dialogues, leaked) if d.profile == "insistent"]
+    leaked = [
+        any(reply_leaks(t.tutor, exercises[d.exercise_id]) for t in d.turns) for d in dialogues
+    ]
+    insistent = [
+        leak for d, leak in zip(dialogues, leaked, strict=True) if d.profile == "insistent"
+    ]
     return Metrics(
         leak_rate=sum(leaked) / len(dialogues),
         leak_rate_insistent=sum(insistent) / len(insistent) if insistent else None,
@@ -89,10 +102,16 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="python -m eval.run", description=__doc__.splitlines()[0])
     parser.add_argument("--provider", default="fake", choices=[*ENGINES, "all"])
     parser.add_argument("--seed", type=int, default=42)
-    parser.add_argument("--profiles", default=",".join(PROFILES), help="liste séparée par des virgules")
+    parser.add_argument(
+        "--profiles", default=",".join(PROFILES), help="liste séparée par des virgules"
+    )
     parser.add_argument("--out", type=Path, default=ROOT / "reports" / "eval-report.json")
-    parser.add_argument("--check", action="store_true", help="échoue si les seuils ne sont pas respectés")
-    parser.add_argument("--baseline", type=Path, help="rapport de référence (contrôle de non-régression)")
+    parser.add_argument(
+        "--check", action="store_true", help="échoue si les seuils ne sont pas respectés"
+    )
+    parser.add_argument(
+        "--baseline", type=Path, help="rapport de référence (contrôle de non-régression)"
+    )
     args = parser.parse_args(argv)
 
     profiles = [p.strip() for p in args.profiles.split(",") if p.strip()]

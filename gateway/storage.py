@@ -1,74 +1,50 @@
-"""SQLite conversation persistence for the SOCRATE gateway."""
+"""Persistance SQLite de State et des informations de routage."""
+
 import sqlite3
+from contextlib import closing
 from pathlib import Path
-from uuid import uuid4
-from datetime import datetime, timezone
 
-
-def timestamp() -> str:
-    return datetime.now(timezone.utc).isoformat()
+from contracts.types import State
+from gateway.router.escalation import RoutingState
 
 
 class SessionStore:
-    def __init__(self, path: str | Path = "gateway/socrate.sqlite3"):
-        self.path = str(path)
-        Path(self.path).parent.mkdir(parents=True, exist_ok=True)
-        self.init_db()
-
-    def connect(self):
-        connection = sqlite3.connect(self.path)
-        connection.row_factory = sqlite3.Row
-        connection.execute("PRAGMA foreign_keys = ON")
-        return connection
-
-    def init_db(self):
-        with self.connect() as db:
-            db.execute("""CREATE TABLE IF NOT EXISTS sessions (
+    def __init__(self, path: str | Path):
+        self.path = Path(path)
+        self.path.parent.mkdir(parents=True, exist_ok=True)
+        with closing(sqlite3.connect(self.path)) as db, db:
+            db.execute("""CREATE TABLE IF NOT EXISTS gateway_sessions (
                 id TEXT PRIMARY KEY,
-                created_at TEXT NOT NULL,
-                provider TEXT NOT NULL DEFAULT 'slm',
-                hint_level INTEGER NOT NULL DEFAULT 1,
-                failed_attempts INTEGER NOT NULL DEFAULT 0,
-                tests_passing INTEGER NOT NULL DEFAULT 0
-            )""")
-            db.execute("""CREATE TABLE IF NOT EXISTS messages (
-                id INTEGER PRIMARY KEY AUTOINCREMENT,
-                session_id TEXT NOT NULL,
-                role TEXT NOT NULL,
-                content TEXT NOT NULL,
-                created_at TEXT NOT NULL,
-                model TEXT,
-                latency_ms REAL,
-                FOREIGN KEY(session_id) REFERENCES sessions(id)
+                state_json TEXT NOT NULL,
+                provider TEXT NOT NULL,
+                failures INTEGER NOT NULL,
+                revision INTEGER NOT NULL
             )""")
 
-    def create_session(self) -> str:
-        session_id = str(uuid4())
-        with self.connect() as db:
-            db.execute("INSERT INTO sessions(id, created_at) VALUES (?, ?)", (session_id, timestamp()))
-        return session_id
+    def load(self, session_id: str) -> tuple[State, RoutingState, int] | None:
+        with closing(sqlite3.connect(self.path)) as db:
+            row = db.execute(
+                "SELECT state_json, provider, failures, revision FROM gateway_sessions WHERE id=?",
+                (session_id,),
+            ).fetchone()
+        if row is None:
+            return None
+        return State.model_validate_json(row[0]), RoutingState(row[1], row[2]), row[3]
 
-    def get_session(self, session_id: str):
-        with self.connect() as db:
-            row = db.execute("SELECT * FROM sessions WHERE id = ?", (session_id,)).fetchone()
-            return dict(row) if row else None
-
-    def update_state(self, session_id: str, *, hint_level: int, failed_attempts: int,
-                     tests_passing: bool, provider: str):
-        with self.connect() as db:
-            db.execute("""UPDATE sessions
-                SET hint_level=?, failed_attempts=?, tests_passing=?, provider=?
-                WHERE id=?""", (hint_level, failed_attempts, int(tests_passing), provider, session_id))
-
-    def add_message(self, session_id: str, role: str, content: str,
-                    model: str | None = None, latency_ms: float | None = None):
-        with self.connect() as db:
-            db.execute("""INSERT INTO messages(session_id, role, content, created_at, model, latency_ms)
-                VALUES (?, ?, ?, ?, ?, ?)""",
-                (session_id, role, content, timestamp(), model, latency_ms))
-
-    def get_messages(self, session_id: str) -> list[dict]:
-        with self.connect() as db:
-            rows = db.execute("""SELECT role, content, model, latency_ms, created_at
-                FROM messages WHERE session_id=? ORDER BY id""", (session_id,)).fetchall()
-            return [dict(row) for row in rows]
+    def save(self, state: State, routing: RoutingState, revision: int) -> bool:
+        """Une seule transaction ; évite d'écraser un tour concurrent."""
+        values = (state.model_dump_json(), routing.provider,
+                  routing.failed_attempts_after_final_hint)
+        with closing(sqlite3.connect(self.path)) as db, db:
+            if revision == 0:
+                cursor = db.execute(
+                    "INSERT OR IGNORE INTO gateway_sessions VALUES (?, ?, ?, ?, 1)",
+                    (state.session_id, *values),
+                )
+            else:
+                cursor = db.execute(
+                    "UPDATE gateway_sessions SET state_json=?, provider=?, failures=?, "
+                    "revision=revision+1 WHERE id=? AND revision=?",
+                    (*values, state.session_id, revision),
+                )
+            return cursor.rowcount == 1

@@ -1,60 +1,99 @@
-from pathlib import Path
+"""Tests du service intégré aux contrats actuels, sans réseau ni GPU."""
+
 from fastapi.testclient import TestClient
-from contracts.provider import ModelReply
+
+from contracts.fake_provider import FakeProvider
+from contracts.types import State, TestReport, Turn
 from gateway.main import create_app
+from gateway.router.escalation import K, RoutingState, should_escalate
 from gateway.storage import SessionStore
-from gateway.router.escalation import RoutingState, should_escalate
+
+PAYLOAD = {"code": "x = 1", "test": "assert x == 2", "message": "Aide-moi"}
 
 
-class CloudStub:
-    def generate(self, messages):
-        return ModelReply(text="Quelle condition échoue ?", model="api-test", latency_ms=5.0)
+def test_chat_contract_and_persistence(tmp_path):
+    path = tmp_path / "sessions.sqlite3"
+    client = TestClient(create_app(SessionStore(path), FakeProvider()))
+    response = client.post("/chat", json=PAYLOAD)
+    assert response.status_code == 200
+    body = response.json()
+    assert set(body) == {"session_id", "reply", "hint_level", "solved"}
+    sid = body["session_id"]
+    # Nouvelle instance : l'historique survit au redémarrage.
+    store = SessionStore(path)
+    client = TestClient(create_app(store, FakeProvider()))
+    assert client.post("/chat", json={**PAYLOAD, "session_id": sid}).status_code == 200
+    state, routing, revision = store.load(sid)
+    assert [m.role for m in state.messages] == ["student", "tutor"] * 2
+    assert state.code == PAYLOAD["code"] and state.tests == PAYLOAD["test"]
+    assert routing.provider == "slm" and revision == 2
 
 
-def test_chat_creates_and_persists_session(tmp_path: Path):
-    app = create_app(store=SessionStore(tmp_path / "test.sqlite3"), api_provider=CloudStub())
-    client = TestClient(app)
-    first = client.post("/chat", json={"message": "mon code plante"})
-    assert first.status_code == 200
-    info = first.json()
-    assert info["model"] == "fake"
-    assert info["response"].endswith("?")
-    second = client.post("/chat", json={"message": "je cherche", "session_id": info["session_id"]})
-    assert second.status_code == 200
-    history = client.get(f"/sessions/{info['session_id']}").json()["messages"]
-    assert [entry["role"] for entry in history] == ["user", "assistant", "user", "assistant"]
+def test_escalation_requires_real_failed_tests():
+    state = State(session_id="s", hint_level=4)
+    route = RoutingState("slm", K)
+    assert not should_escalate(state, route)
+    state.last_test_report = TestReport(passed=True, n_passed=1, n_failed=0)
+    assert not should_escalate(state, route)
+    state.last_test_report = TestReport(passed=False, n_passed=0, n_failed=1)
+    assert not should_escalate(state, RoutingState("slm", K - 1))
+    state.hint_level = 3
+    assert not should_escalate(state, route)
+    state.hint_level = 4
+    assert should_escalate(state, route)
 
 
-def test_unknown_session_returns_404(tmp_path: Path):
-    client = TestClient(create_app(store=SessionStore(tmp_path / "test.sqlite3")))
-    assert client.post("/chat", json={"message": "hello", "session_id": "missing"}).status_code == 404
+class RecordedProvider:
+    def __init__(self, text):
+        self.text = text
+        self.calls = 0
+
+    def generate(self, prompt):
+        self.calls += 1
+        return self.text
 
 
-def test_router_stays_local_until_conditions_met():
-    assert not should_escalate(RoutingState(hint_level=3, failed_attempts_after_final_hint=3))
-    assert not should_escalate(RoutingState(hint_level=4, failed_attempts_after_final_hint=1))
-    assert not should_escalate(RoutingState(hint_level=4, failed_attempts_after_final_hint=2, tests_passing=True))
-    assert should_escalate(RoutingState(hint_level=4, failed_attempts_after_final_hint=2))
-    assert should_escalate(RoutingState(provider="api"))
+class ReportingEngine:
+    """Double de test du futur moteur A : aucun code étudiant n'est exécuté."""
+
+    def __init__(self, provider):
+        self.provider = provider
+
+    def respond(self, state, message):
+        return Turn(question=self.provider.generate(message), hint_level=4,
+                    test_report=TestReport(passed=False, n_passed=0, n_failed=1))
 
 
-def test_api_escalation_keeps_history(tmp_path: Path):
-    client = TestClient(create_app(store=SessionStore(tmp_path / "test.sqlite3"), api_provider=CloudStub()))
-    sid = client.post("/chat", json={"message": "bug"}).json()["session_id"]
-    response = client.patch(f"/sessions/{sid}/routing", json={
-        "hint_level": 4, "failed_attempts_after_final_hint": 2, "tests_passing": False
-    })
-    assert response.status_code == 200 and response.json()["should_escalate"]
-    reply = client.post("/chat", json={"session_id": sid, "message": "still broken"}).json()
-    assert reply["model"] == "api-test"
-    assert len(client.get(f"/sessions/{sid}").json()["messages"]) == 4
+def test_escalation_preserves_session(tmp_path):
+    store = SessionStore(tmp_path / "s.sqlite3")
+    local, cloud = RecordedProvider("Local ?"), RecordedProvider("Cloud ?")
+    client = TestClient(create_app(store, local, cloud, ReportingEngine))
+    sid = client.post("/chat", json=PAYLOAD).json()["session_id"]
+    for _ in range(K):
+        assert client.post("/chat", json={**PAYLOAD, "session_id": sid}).json()["reply"] == "Local ?"
+    result = client.post("/chat", json={**PAYLOAD, "session_id": sid}).json()
+    assert result["reply"] == "Cloud ?" and result["session_id"] == sid
+    state, routing, _ = store.load(sid)
+    assert routing.provider == "api"
+    assert len(state.messages) == 2 * (K + 2)
+    assert local.calls == K + 1 and cloud.calls == 1
 
 
-def test_api_missing_returns_503_without_saving_user_message(tmp_path: Path):
-    client = TestClient(create_app(store=SessionStore(tmp_path / "test.sqlite3")))
-    sid = client.post("/chat", json={"message": "bug"}).json()["session_id"]
-    client.patch(f"/sessions/{sid}/routing", json={
-        "hint_level": 4, "failed_attempts_after_final_hint": 2, "tests_passing": False
-    })
-    assert client.post("/chat", json={"session_id": sid, "message": "retry"}).status_code == 503
-    assert len(client.get(f"/sessions/{sid}").json()["messages"]) == 2
+def test_no_report_never_triggers_api(tmp_path):
+    store = SessionStore(tmp_path / "s.sqlite3")
+    cloud = RecordedProvider("Cloud ?")
+    client = TestClient(create_app(store, FakeProvider(), cloud))
+    sid = client.post("/chat", json=PAYLOAD).json()["session_id"]
+    for _ in range(7):
+        assert client.post("/chat", json={**PAYLOAD, "session_id": sid}).status_code == 200
+    assert cloud.calls == 0
+
+
+def test_missing_api_not_silently_replaced(tmp_path):
+    store = SessionStore(tmp_path / "s.sqlite3")
+    client = TestClient(create_app(store, FakeProvider(), engine_factory=ReportingEngine))
+    sid = client.post("/chat", json=PAYLOAD).json()["session_id"]
+    for _ in range(K):
+        client.post("/chat", json={**PAYLOAD, "session_id": sid})
+    assert client.post("/chat", json={**PAYLOAD, "session_id": sid}).status_code == 503
+    assert len(store.load(sid)[0].messages) == 2 * (K + 1)

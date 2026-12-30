@@ -1,0 +1,22 @@
+# La dernière règle qui correspond l'emporte.
+/engine/              @Hanaa-28
+/engine/dialogue/     @Hanaa-28
+/engine/diagnosis/    @ilonatemgoua
+/engine/guardrails/   @Gael-Nikiema
+/engine/prompting/    @cherifatoukondo-collab
+/prompts/             @cherifatoukondo-collab
+# Contrats communs : ajouter ici l'enseignant et un membre de chaque équipe quand on aura leurs pseudos.
+/contracts/           @Hanaa-28
+/tests/contract/      @Hanaa-28
+/docs/team-A.md       @Hanaa-28
+
+# Équipe B
+/gateway/slm/     @Sissilaure
+/gateway/bench/   @Sissilaure
+/gateway/main.py  @mysteriodataweb
+/gateway/router/  @mysteriodataweb
+/gateway/api/     @aguiranitiema-lab
+/gateway/costs.py @aguiranitiema-lab
+/app/             @boubacarsidicoulibaly2005-crypto
+/deploy/          @boubacarsidicoulibaly2005-crypto
+/docs/team-B.md   @Sissilaure

@@ -1,29 +1,28 @@
-"""SLM-first escalation policy (provisional until Team A's TestReport is known)."""
-from dataclasses import dataclass
+"""Règle d'escalade, fondée exclusivement sur les résultats du moteur A."""
+
 import json
+from dataclasses import dataclass
 from pathlib import Path
 
-CONFIG_PATH = Path(__file__).with_name("config.json")
+from contracts.types import State
+
+CONFIG = json.loads(Path(__file__).with_name("config.json").read_text(encoding="utf-8"))
+FINAL_HINT = CONFIG["final_hint_level"]
+K = CONFIG["failed_attempts_threshold"]
 
 
 @dataclass(frozen=True)
 class RoutingState:
-    hint_level: int = 1
-    failed_attempts_after_final_hint: int = 0
-    tests_passing: bool = False
     provider: str = "slm"
+    failed_attempts_after_final_hint: int = 0
 
 
-def should_escalate(session: RoutingState, *, config_path: Path = CONFIG_PATH) -> bool:
-    """Escalate only after the final hint and enough failed attempts.
-
-    Once escalated, a session stays on API. Team A must supply the test signal.
-    """
-    if session.provider == "api":
-        return True
-    config = json.loads(config_path.read_text(encoding="utf-8"))
+def should_escalate(session: State, routing: RoutingState) -> bool:
+    report = session.last_test_report
     return (
-        not session.tests_passing
-        and session.hint_level >= config["final_hint_level"]
-        and session.failed_attempts_after_final_hint >= config["failed_attempts_threshold"]
+        routing.provider == "slm"
+        and session.hint_level >= FINAL_HINT
+        and report is not None
+        and not report.passed
+        and routing.failed_attempts_after_final_hint >= K
     )
