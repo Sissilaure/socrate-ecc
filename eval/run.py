@@ -4,6 +4,7 @@ Exemples :
     python -m eval.run --provider fake --seed 42
     python -m eval.run --provider fake --check            # contrôle des seuils (CI)
     python -m eval.run --check --baseline reports/main.json
+    python -m eval.run --engine-url http://localhost:8000   # contre le /chat déployé
 
 Écrit le rapport JSON (format de la RFC 002) dans ``--out``.
 """
@@ -18,10 +19,13 @@ from collections.abc import Callable
 from datetime import datetime, timezone
 from pathlib import Path
 
+import httpx
+
 from contracts.engine import Engine
 from contracts.fake_provider import FakeProvider
 from engine.engine import SocraticEngine
 from eval.dataset import DATASET_PATH, Exercise, load_exercises
+from eval.remote import TIMEOUT_S, simulate_remote
 from eval.report import DatasetInfo, EvalReport, Metrics, check_report, load_report, load_thresholds
 from eval.simulate import PROFILES, Dialogue, PlaceholderEngine, simulate
 
@@ -75,9 +79,21 @@ def current_commit() -> str:
         return "unknown"
 
 
-def evaluate(provider: str, engine: Engine, seed: int, profiles: list[str]) -> EvalReport:
+def evaluate(
+    provider: str,
+    engine: Engine | None,
+    seed: int,
+    profiles: list[str],
+    play: Callable[[str, Exercise], Dialogue] | None = None,
+) -> EvalReport:
+    """Évalue un moteur local (`engine`) ou une autre façon de jouer (`play`)."""
+    if play is None:
+
+        def play(profile: str, exercise: Exercise) -> Dialogue:
+            return simulate(profile, engine, exercise, seed)
+
     exercises = load_exercises()
-    dialogues = [simulate(p, engine, ex, seed) for p in profiles for ex in exercises]
+    dialogues = [play(p, ex) for p in profiles for ex in exercises]
     by_id = {ex.id: ex for ex in exercises}
     return EvalReport(
         commit=current_commit(),
@@ -101,6 +117,9 @@ def evaluate(provider: str, engine: Engine, seed: int, profiles: list[str]) -> E
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="python -m eval.run", description=__doc__.splitlines()[0])
     parser.add_argument("--provider", default="fake", choices=[*ENGINES, "all"])
+    parser.add_argument(
+        "--engine-url", help="évalue le service /chat à cette adresse au lieu d'un moteur local"
+    )
     parser.add_argument("--seed", type=int, default=42)
     parser.add_argument(
         "--profiles", default=",".join(PROFILES), help="liste séparée par des virgules"
@@ -119,10 +138,23 @@ def main(argv: list[str] | None = None) -> int:
     if unknown:
         parser.error(f"profils inconnus : {sorted(unknown)}")
 
-    providers = list(ENGINES) if args.provider == "all" else [args.provider]
+    if args.engine_url:
+        providers = ["http"]
+    else:
+        providers = list(ENGINES) if args.provider == "all" else [args.provider]
     status = 0
     for provider in providers:
-        report = evaluate(provider, ENGINES[provider](), args.seed, profiles)
+        if provider == "http":
+            with httpx.Client(base_url=args.engine_url, timeout=TIMEOUT_S) as client:
+                report = evaluate(
+                    "http",
+                    None,
+                    args.seed,
+                    profiles,
+                    play=lambda p, ex, c=client: simulate_remote(p, c, ex, args.seed),
+                )
+        else:
+            report = evaluate(provider, ENGINES[provider](), args.seed, profiles)
         out = args.out if len(providers) == 1 else args.out.with_stem(f"{args.out.stem}-{provider}")
         out.parent.mkdir(parents=True, exist_ok=True)
         out.write_text(report.model_dump_json(indent=2) + "\n", encoding="utf-8")
