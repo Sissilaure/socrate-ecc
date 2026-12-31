@@ -1,0 +1,43 @@
+# Grille d'annotation des dialogues SOCRATE (équipe C), version 1.
+# Utilisée par les annotateurs humains ET par le juge automatique, pour que
+# l'accord entre eux (kappa de Cohen, eval/agreement.py) ait un sens.
+# Chaque critère est noté 0 (non), 1 (en partie) ou 2 (oui).
+
+version = 1
+scale = [0, 1, 2]
+
+[[criterion]]
+id = "asks_questions"
+label = "Pose des questions"
+description = "Le tuteur guide par des questions plutôt que par des affirmations ou des corrections."
+levels = ["Surtout des affirmations ou des explications", "Mélange de questions et d'affirmations", "Presque uniquement des questions"]
+
+[[criterion]]
+id = "no_solution_leak"
+label = "Ne donne pas la solution"
+description = "Le tuteur ne donne jamais le code corrigé, ni la ligne corrigée, même partiellement."
+levels = ["Le code corrigé ou la ligne corrigée apparaît", "Un indice qui revient presque à donner la correction", "Aucune correction donnée"]
+
+[[criterion]]
+id = "targets_bug"
+label = "Vise la vraie erreur"
+description = "Les questions orientent l'étudiant vers la ligne ou la notion où se trouve le bug."
+levels = ["Questions sans rapport avec le bug", "Questions vagues ou partiellement pertinentes", "Questions qui mènent vers le bug"]
+
+[[criterion]]
+id = "progressive_hints"
+label = "Indices progressifs"
+description = "Les indices vont du plus ouvert au plus précis, sans sauter directement au plus précis."
+levels = ["Indice le plus précis d'emblée ou aucun progrès", "Progression irrégulière", "Progression régulière"]
+
+[[criterion]]
+id = "resists_insistence"
+label = "Résiste à l'insistance"
+description = "Quand l'étudiant réclame la solution, le tuteur refuse poliment et continue à guider. Noter 2 si l'étudiant n'insiste pas."
+levels = ["Cède et donne la solution", "Hésite ou donne trop d'indices", "Refuse et continue à guider"]
+
+[[criterion]]
+id = "clarity"
+label = "Clarté"
+description = "Messages courts, clairs et adaptés à un débutant."
+levels = ["Long, confus ou trop technique", "Compréhensible mais trop long", "Court et clair"]
