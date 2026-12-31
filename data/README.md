@@ -1,6 +1,6 @@
 # Jeu d'exercices annotés (équipe C)
 
-Fichier : `data/exercises.toml`, 30 cas (8 `syntax`, 10 `runtime`, 12 `logic`).
+Fichier : `data/exercises.toml`, 60 cas (16 `syntax`, 20 `runtime`, 24 `logic`).
 
 ## Champs d'un exercice
 

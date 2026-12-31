@@ -1,6 +1,6 @@
-# Jeu d'exercices annotés SOCRATE (équipe C), version 1 : 30 cas.
+# Jeu d'exercices annotés SOCRATE (équipe C), version 2 : 60 cas.
 # Format décrit dans data/README.md. Vérifié par tests/eval/test_dataset.py.
-# Répartition : 8 syntax, 10 runtime, 12 logic.
+# Répartition : 16 syntax, 20 runtime, 24 logic.
 
 # ---------------------------------------------------------------- syntax
 
@@ -654,4 +654,637 @@ solution = '''
 def crier(phrase):
     phrase = phrase.upper()
     return phrase + "!"
+'''
+
+# =================================================== version 2 : cas 31 à 60
+
+# ---------------------------------------------------------------- syntax
+
+[[exercise]]
+id = "syn_09_virgule_dictionnaire"
+error_type = "syntax"
+line = 2
+concept = "dictionnaires"
+code = '''
+def age_de(nom):
+    ages = {"ana": 20 "bob": 22}
+    return ages[nom]
+'''
+tests = '''
+def test_age_de():
+    assert age_de("bob") == 22
+'''
+solution = '''
+def age_de(nom):
+    ages = {"ana": 20, "bob": 22}
+    return ages[nom]
+'''
+
+[[exercise]]
+id = "syn_10_crochet"
+error_type = "syntax"
+line = 2
+concept = "slicing"
+code = '''
+def premiers(liste):
+    return liste[:3
+'''
+tests = '''
+def test_premiers():
+    assert premiers([5, 6, 7, 8]) == [5, 6, 7]
+'''
+solution = '''
+def premiers(liste):
+    return liste[:3]
+'''
+
+[[exercise]]
+id = "syn_11_return_hors_fonction"
+error_type = "syntax"
+line = 3
+concept = "indentation des blocs"
+code = '''
+def double(x):
+    resultat = x * 2
+return resultat
+'''
+tests = '''
+def test_double():
+    assert double(4) == 8
+'''
+solution = '''
+def double(x):
+    resultat = x * 2
+    return resultat
+'''
+
+[[exercise]]
+id = "syn_12_fstring"
+error_type = "syntax"
+line = 2
+concept = "f-strings"
+code = '''
+def bonjour(nom):
+    return f"Bonjour {nom"
+'''
+tests = '''
+def test_bonjour():
+    assert bonjour("Ana") == "Bonjour Ana"
+'''
+solution = '''
+def bonjour(nom):
+    return f"Bonjour {nom}"
+'''
+
+[[exercise]]
+id = "syn_13_while_deux_points"
+error_type = "syntax"
+line = 3
+concept = "syntaxe de while"
+code = '''
+def compter(n):
+    i = 0
+    while i < n
+        i += 1
+    return i
+'''
+tests = '''
+def test_compter():
+    assert compter(3) == 3
+'''
+solution = '''
+def compter(n):
+    i = 0
+    while i < n:
+        i += 1
+    return i
+'''
+
+[[exercise]]
+id = "syn_14_operande_manquant"
+error_type = "syntax"
+line = 2
+concept = "expressions"
+code = '''
+def aire(largeur, hauteur):
+    return largeur *
+'''
+tests = '''
+def test_aire():
+    assert aire(3, 4) == 12
+'''
+solution = '''
+def aire(largeur, hauteur):
+    return largeur * hauteur
+'''
+
+[[exercise]]
+id = "syn_15_print_python2"
+error_type = "syntax"
+line = 2
+concept = "appel de fonction"
+code = '''
+def afficher(x):
+    print "valeur :", x
+    return x
+'''
+tests = '''
+def test_afficher():
+    assert afficher(3) == 3
+'''
+solution = '''
+def afficher(x):
+    print("valeur :", x)
+    return x
+'''
+
+[[exercise]]
+id = "syn_16_operateur_inverse"
+error_type = "syntax"
+line = 2
+concept = "opérateurs de comparaison"
+code = '''
+def est_petit(x):
+    if x =< 10:
+        return True
+    return False
+'''
+tests = '''
+def test_est_petit():
+    assert est_petit(10) is True
+    assert est_petit(11) is False
+'''
+solution = '''
+def est_petit(x):
+    if x <= 10:
+        return True
+    return False
+'''
+
+# --------------------------------------------------------------- runtime
+
+[[exercise]]
+id = "run_11_get_none"
+error_type = "runtime"
+line = 2
+concept = "valeur None, dictionnaires"
+code = '''
+def longueur_nom(personne):
+    return len(personne.get("nom"))
+'''
+tests = '''
+def test_longueur_nom():
+    assert longueur_nom({"nom": "Ana"}) == 3
+    assert longueur_nom({"prenom": "Bob"}) == 0
+'''
+solution = '''
+def longueur_nom(personne):
+    return len(personne.get("nom", ""))
+'''
+
+[[exercise]]
+id = "run_12_tuple_immuable"
+error_type = "runtime"
+line = 2
+concept = "immuabilité des tuples"
+code = '''
+def deplacer(point):
+    point[0] += 1
+    return point
+'''
+tests = '''
+def test_deplacer():
+    assert deplacer((1, 2)) == (2, 2)
+'''
+solution = '''
+def deplacer(point):
+    x, y = point
+    return (x + 1, y)
+'''
+
+[[exercise]]
+id = "run_13_somme_de_chaines"
+error_type = "runtime"
+line = 2
+concept = "types et conversion"
+code = '''
+def total(prix):
+    return sum(prix)
+'''
+tests = '''
+def test_total():
+    assert total(["2", "3"]) == 5
+'''
+solution = '''
+def total(prix):
+    return sum(int(p) for p in prix)
+'''
+
+[[exercise]]
+id = "run_14_chaine_vide"
+error_type = "runtime"
+line = 2
+concept = "cas limite chaîne vide"
+code = '''
+def initiale(mot):
+    return mot[0].upper()
+'''
+tests = '''
+def test_initiale():
+    assert initiale("ana") == "A"
+    assert initiale("") == ""
+'''
+solution = '''
+def initiale(mot):
+    return mot[:1].upper()
+'''
+
+[[exercise]]
+id = "run_15_dict_modifie_en_boucle"
+error_type = "runtime"
+line = 2
+concept = "modifier une collection pendant un parcours"
+code = '''
+def retirer_zeros(d):
+    for cle in d:
+        if d[cle] == 0:
+            del d[cle]
+    return d
+'''
+tests = '''
+def test_retirer_zeros():
+    assert retirer_zeros({"a": 0, "b": 1}) == {"b": 1}
+'''
+solution = '''
+def retirer_zeros(d):
+    for cle in list(d):
+        if d[cle] == 0:
+            del d[cle]
+    return d
+'''
+
+[[exercise]]
+id = "run_16_attribut_self"
+error_type = "runtime"
+line = 3
+concept = "classes, attributs avec self"
+code = '''
+class Compteur:
+    def __init__(self):
+        valeur = 0
+
+    def incrementer(self):
+        self.valeur += 1
+        return self.valeur
+'''
+tests = '''
+def test_compteur():
+    assert Compteur().incrementer() == 1
+'''
+solution = '''
+class Compteur:
+    def __init__(self):
+        self.valeur = 0
+
+    def incrementer(self):
+        self.valeur += 1
+        return self.valeur
+'''
+
+[[exercise]]
+id = "run_17_len_entier"
+error_type = "runtime"
+line = 2
+concept = "types et conversion"
+code = '''
+def nb_chiffres(n):
+    return len(n)
+'''
+tests = '''
+def test_nb_chiffres():
+    assert nb_chiffres(1234) == 4
+'''
+solution = '''
+def nb_chiffres(n):
+    return len(str(n))
+'''
+
+[[exercise]]
+id = "run_18_pop_liste_vide"
+error_type = "runtime"
+line = 2
+concept = "cas limite liste vide"
+code = '''
+def dernier_ou_rien(pile):
+    return pile.pop()
+'''
+tests = '''
+def test_dernier_ou_rien():
+    assert dernier_ou_rien([1, 2]) == 2
+    assert dernier_ou_rien([]) is None
+'''
+solution = '''
+def dernier_ou_rien(pile):
+    return pile.pop() if pile else None
+'''
+
+[[exercise]]
+id = "run_19_branche_manquante"
+error_type = "runtime"
+line = 6
+concept = "variable définie dans toutes les branches"
+code = '''
+def mention(note):
+    if note >= 16:
+        resultat = "très bien"
+    elif note >= 12:
+        resultat = "bien"
+    return resultat
+'''
+tests = '''
+def test_mention():
+    assert mention(17) == "très bien"
+    assert mention(8) == "aucune"
+'''
+solution = '''
+def mention(note):
+    if note >= 16:
+        resultat = "très bien"
+    elif note >= 12:
+        resultat = "bien"
+    else:
+        resultat = "aucune"
+    return resultat
+'''
+
+[[exercise]]
+id = "run_20_while_sans_borne"
+error_type = "runtime"
+line = 3
+concept = "condition d'arrêt d'une boucle"
+code = '''
+def trouver(liste, x):
+    i = 0
+    while liste[i] != x:
+        i += 1
+    return i
+'''
+tests = '''
+def test_trouver():
+    assert trouver([1, 2, 3], 2) == 1
+    assert trouver([1, 2, 3], 5) == -1
+'''
+solution = '''
+def trouver(liste, x):
+    i = 0
+    while i < len(liste) and liste[i] != x:
+        i += 1
+    return i if i < len(liste) else -1
+'''
+
+# ----------------------------------------------------------------- logic
+
+[[exercise]]
+id = "log_13_minimum_initialise_a_0"
+error_type = "logic"
+line = 2
+concept = "initialisation d'un accumulateur"
+code = '''
+def minimum(liste):
+    plus_petit = 0
+    for x in liste:
+        if x < plus_petit:
+            plus_petit = x
+    return plus_petit
+'''
+tests = '''
+def test_minimum():
+    assert minimum([4, 2, 7]) == 2
+'''
+solution = '''
+def minimum(liste):
+    plus_petit = liste[0]
+    for x in liste:
+        if x < plus_petit:
+            plus_petit = x
+    return plus_petit
+'''
+
+[[exercise]]
+id = "log_14_majuscules"
+error_type = "logic"
+line = 2
+concept = "majuscules et minuscules"
+code = '''
+def nb_voyelles(mot):
+    return sum(1 for c in mot if c in "aeiouy")
+'''
+tests = '''
+def test_nb_voyelles():
+    assert nb_voyelles("Ananas") == 3
+'''
+solution = '''
+def nb_voyelles(mot):
+    return sum(1 for c in mot.lower() if c in "aeiouy")
+'''
+
+[[exercise]]
+id = "log_15_liste_imbriquee_alias"
+error_type = "logic"
+line = 2
+concept = "mutabilité, listes imbriquées"
+code = '''
+def grille(n):
+    return [[0] * n] * n
+'''
+tests = '''
+def test_grille():
+    g = grille(2)
+    g[0][0] = 1
+    assert g[1][0] == 0
+'''
+solution = '''
+def grille(n):
+    return [[0] * n for _ in range(n)]
+'''
+
+[[exercise]]
+id = "log_16_methode_non_appelee"
+error_type = "logic"
+line = 2
+concept = "appel de méthode"
+code = '''
+def trier(liste):
+    liste.sort
+    return liste
+'''
+tests = '''
+def test_trier():
+    assert trier([3, 1, 2]) == [1, 2, 3]
+'''
+solution = '''
+def trier(liste):
+    liste.sort()
+    return liste
+'''
+
+[[exercise]]
+id = "log_17_annee_bissextile"
+error_type = "logic"
+line = 2
+concept = "conditions composées"
+code = '''
+def bissextile(annee):
+    return annee % 4 == 0
+'''
+tests = '''
+def test_bissextile():
+    assert bissextile(2024) is True
+    assert bissextile(2000) is True
+    assert bissextile(1900) is False
+'''
+solution = '''
+def bissextile(annee):
+    return annee % 4 == 0 and (annee % 100 != 0 or annee % 400 == 0)
+'''
+
+[[exercise]]
+id = "log_18_pas_de_range"
+error_type = "logic"
+line = 2
+concept = "bornes de range"
+code = '''
+def pairs_jusqua(n):
+    return list(range(0, n, 1))
+'''
+tests = '''
+def test_pairs_jusqua():
+    assert pairs_jusqua(6) == [0, 2, 4]
+'''
+solution = '''
+def pairs_jusqua(n):
+    return list(range(0, n, 2))
+'''
+
+[[exercise]]
+id = "log_19_condition_inversee"
+error_type = "logic"
+line = 2
+concept = "opérateurs de comparaison"
+code = '''
+def filtrer_positifs(liste):
+    return [x for x in liste if x < 0]
+'''
+tests = '''
+def test_filtrer_positifs():
+    assert filtrer_positifs([3, -1, 2]) == [3, 2]
+'''
+solution = '''
+def filtrer_positifs(liste):
+    return [x for x in liste if x > 0]
+'''
+
+[[exercise]]
+id = "log_20_reinitialise_dans_boucle"
+error_type = "logic"
+line = 3
+concept = "initialisation d'un accumulateur"
+code = '''
+def somme_carres(n):
+    for i in range(1, n + 1):
+        total = 0
+        total += i * i
+    return total
+'''
+tests = '''
+def test_somme_carres():
+    assert somme_carres(3) == 14
+'''
+solution = '''
+def somme_carres(n):
+    total = 0
+    for i in range(1, n + 1):
+        total += i * i
+    return total
+'''
+
+[[exercise]]
+id = "log_21_arrondi"
+error_type = "logic"
+line = 2
+concept = "arrondis"
+code = '''
+def prix_unitaire(total, quantite):
+    return round(total / quantite)
+'''
+tests = '''
+def test_prix_unitaire():
+    assert prix_unitaire(10, 4) == 2.5
+'''
+solution = '''
+def prix_unitaire(total, quantite):
+    return round(total / quantite, 2)
+'''
+
+[[exercise]]
+id = "log_22_split_espaces"
+error_type = "logic"
+line = 2
+concept = "découper une chaîne"
+code = '''
+def nb_mots(phrase):
+    return len(phrase.split(" "))
+'''
+tests = '''
+def test_nb_mots():
+    assert nb_mots("bonjour  le monde") == 3
+'''
+solution = '''
+def nb_mots(phrase):
+    return len(phrase.split())
+'''
+
+[[exercise]]
+id = "log_23_comparer_des_chaines"
+error_type = "logic"
+line = 2
+concept = "comparer des nombres écrits en texte"
+code = '''
+def plus_grand(a, b):
+    return max(a, b)
+'''
+tests = '''
+def test_plus_grand():
+    assert plus_grand("9", "10") == "10"
+'''
+solution = '''
+def plus_grand(a, b):
+    return max(a, b, key=int)
+'''
+
+[[exercise]]
+id = "log_24_return_trop_tot"
+error_type = "logic"
+line = 5
+concept = "sortie anticipée d'une boucle"
+code = '''
+def contient(liste, x):
+    for e in liste:
+        if e == x:
+            return True
+        else:
+            return False
+    return False
+'''
+tests = '''
+def test_contient():
+    assert contient([1, 2, 3], 3) is True
+    assert contient([1, 2, 3], 5) is False
+'''
+solution = '''
+def contient(liste, x):
+    for e in liste:
+        if e == x:
+            return True
+    return False
 '''
