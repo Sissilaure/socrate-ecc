@@ -13,10 +13,10 @@
 # Équipe B
 /gateway/slm/     @Sissilaure
 /gateway/bench/   @Sissilaure
-/gateway/main.py  @mysteriodataweb
-/gateway/router/  @mysteriodataweb
-/gateway/api/     @aguiranitiema-lab
-/gateway/costs.py @aguiranitiema-lab
+/gateway/main.py  @aguiranitiema-lab
+/gateway/router/  @aguiranitiema-lab
+/gateway/api/     @mysteriodataweb
+/gateway/costs.py @mysteriodataweb
 /app/             @boubacarsidicoulibaly2005-crypto
 /deploy/          @boubacarsidicoulibaly2005-crypto
 /docs/team-B.md   @Sissilaure
